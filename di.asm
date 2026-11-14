@@ -1,4 +1,4 @@
-;*** DI DIR with LFN v0.22
+;*** DI DIR with LFN v0.23
 ;
 
 ;
@@ -47,7 +47,7 @@ START:
 NEXTOR_TXT: db  "Only for MSX Nextor!!",CR,LF,"$"
 all_string: db  "*.*",0
 HlpMes:
-  db  "DI.COM v0.22 by Victor Martinez",CR,LF
+  db  "DI.COM v0.23 by Victor Martinez",CR,LF
   db  "DIR that shows Long File Name",CR,LF
   db  "Only for Nextor by Konamiman",CR,LF,CR,LF
 
@@ -329,6 +329,7 @@ no_PUT_DIRECTORY:
   ld  bc,line_file_2_PRINT+16
 
   call  put_32bits
+  ld  (hl)," "	;put_32bits ends the number with a 0 (the end marker of the line): replace it by a space
   ;IN:
   ;HL:pointer to 32 bits number
   ;BC:pointer to output buffer
