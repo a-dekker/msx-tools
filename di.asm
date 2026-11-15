@@ -1,4 +1,4 @@
-;*** DI DIR with LFN v0.23
+;*** DI DIR with LFN v0.24
 ;
 
 ;
@@ -47,7 +47,7 @@ START:
 NEXTOR_TXT: db  "Only for MSX Nextor!!",CR,LF,"$"
 all_string: db  "*.*",0
 HlpMes:
-  db  "DI.COM v0.23 by Victor Martinez",CR,LF
+  db  "DI.COM v0.24 by Victor Martinez",CR,LF
   db  "DIR that shows Long File Name",CR,LF
   db  "Only for Nextor by Konamiman",CR,LF,CR,LF
 
@@ -346,6 +346,7 @@ check_LFN:
   cp  "~"
   jr  nz,end_print_line
   call  Long_File_Name
+  jr  c,end_print_line	;no long name for this entry (carry set): don't show the long name of an earlier entry
   ld  hl,LFN
   ld  de,line_file_2_PRINT+27
 long_LFN_to_write:  ld  bc,80-27

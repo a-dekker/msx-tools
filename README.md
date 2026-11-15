@@ -12,3 +12,4 @@ Changes:
 * Reverse engineered the print speed improvements from v0.20
 * Added `/W` switch for `dir/w` like output (dirs first and sorted alphabetically)
 * Display files with '$' in name correctly
+* fixed showing longname of previous file if filename was only a trunacted longname
