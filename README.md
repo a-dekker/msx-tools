@@ -11,5 +11,11 @@ Changes:
 * Compatibility fix for Nextor 3
 * Reverse engineered the print speed improvements from v0.20
 * Added `/W` switch for `dir/w` like output (dirs first and sorted alphabetically)
+* Added `/d` for directories only
+* Invert `/p` pause function, default off
 * Display files with '$' in name correctly
-* fixed showing longname of previous file if filename was only a trunacted longname
+* fixed showing longname of previous file if filename was only a truncated longname
+
+## deltree
+For recursively deleting files and directories.
+Inspired by old MS-DOS delete tree tool, asks for confirmation without `/Y`
