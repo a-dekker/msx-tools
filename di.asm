@@ -5,7 +5,6 @@
 ; Compiled with SjASMPlus v1.22.0
 ;
 
-
 ; ASCII Code
 LF  equ 0ah
 CR  equ 0dh
@@ -42,31 +41,31 @@ VDP_CMD equ 099h    ; VDP command port (set VRAM address)
 START:
   jp  Main
 
-
-
 NEXTOR_TXT: db  "Only for MSX Nextor!!",CR,LF,"$"
 all_string: db  "*.*",0
 HlpMes:
-  db  "DI.COM v0.24 by Victor Martinez",CR,LF
-  db  "DIR that shows Long File Name",CR,LF
-  db  "Only for Nextor by Konamiman",CR,LF,CR,LF
-
+  db  "DI.COM v0.25 by Victor Martinez",CR,LF
+  db  "Enhanced by Arno Dekker",CR,LF
+  db  "DIR that shows Long File Name",CR,LF,CR,LF
 
   db  "Usage:",CR,LF
-  db  "DI [Drive:][path][filename]   [/option]",CR,LF,CR,LF
+  db  "DI [Drive:][path][filename]  [/option]",CR,LF,CR,LF
   db  "Options:",CR,LF
   db  "  /?  Show this Help",CR,LF
   db  "  /H  Show Hidden files",CR,LF
   db  "  /S  Show System files",CR,LF
-  db  "  /F  Don't show directories",CR,LF
-  db  "  /P  Don't pause",CR,LF
-  db  "  /W  Wide list: sorted, in columns",CR,LF
+  db  "  /F  Show only files",CR,LF
+  db  "  /D  Show only directories",CR,LF
+  db  "  /P  Pause output at bottom",CR,LF
+  db  "  /W  Wide list (sorted in columns)",CR,LF
   db  "$"
+ConflictMes:
+  db  "*** Invalid combination: /D and /F",CR,LF,"$"
 DosErr:
   db  "Error reading file!",CR,LF,"$"
 Directory_TXT:
   db  " Directory of ","$"
-t_sistema_invalido
+t_invalid_system
   db  CR,LF,"Only compatbile with FAT12 and FAT16!!",CR,LF,"$"
 
 files_TXT:  db  " files,  ","$"
@@ -78,7 +77,6 @@ end_1RET_TXT: db  CR,LF,"$"
 
 Main:
 
-
   call  CHKDOS2 ;DOS_VERSION  ->1=MSXDOS1,  2=MSXDOS2, 3=NEXTOR
   cp  3 ;Nextor??
   ld  de,NEXTOR_TXT
@@ -88,8 +86,6 @@ Main:
 
 
   call  INIT_values
-
-
 
   ld  de,search_string
   ld  c,40h
@@ -122,6 +118,13 @@ print_JUMP:
   ;TODO! JP end files
   jr  nz,no_more_files
 
+  ld  a,(dirs_only)   ; /D: skip files
+  or  a
+  jr  z,print_entry
+  ld  a,(FIB+14)
+  bit 4,a
+  jr  z,check_next_file
+print_entry:
   call  DEC_lines_printed
 
 
@@ -599,6 +602,13 @@ wide_listing:
   ld  (wide_ptr_end),hl
 ;FIB contains the first entry (found by _FFIRST)
 wide_collect:
+  ld  a,(dirs_only)   ; /D: skip files
+  or  a
+  jr  z,wide_collect_ok
+  ld  a,(FIB+14)
+  bit 4,a
+  jp  z,wide_next_entry
+wide_collect_ok:
   ld  hl,(wide_count)
   ld  de,WIDE_MAX
   or  a
@@ -914,7 +924,25 @@ no_S:
 no_F:
   ld  hl,DMA
   ld  b,(HL)
-  ld  c,"P"   ; No pause
+  ld  c,"D"   ; Show directories only
+  call  SeekParameter
+  cp  255
+  jp  z,Done    ; Jump if syntax error
+  or  a
+  jr  z,no_D
+  ld  hl,DMA
+  ld  b,(HL)
+  ld  c,"F"   ; /D and /F exclude each other
+  call  SeekParameter
+  or  a
+  ld  de,ConflictMes
+  jp  nz,Done
+  ld  a,1
+  ld  (dirs_only),a
+no_D:
+  ld  hl,DMA
+  ld  b,(HL)
+  ld  c,"P"   ; Pause
   call  SeekParameter
   cp  255
   jp  z,Done    ; Jump if syntax error
@@ -922,7 +950,7 @@ no_F:
   jr  z,no_P
 
   ld  a,1
-  ld  (no_wait_key),a
+  ld  (pause_requested),a
 
 no_P:
 
@@ -1191,6 +1219,8 @@ SyntaxCheck:
   push  bc
   cp  "F"   ; 'F' character
   jr  z,SyntaxOK
+  cp  "D"   ; 'D' character
+  jr  z,SyntaxOK
   cp  "H"   ; 'H' character
   jr  z,SyntaxOK
   cp  "S"   ; 'S' character
@@ -1225,7 +1255,7 @@ write_directory_TEXT:
 
 no_in_ROOT_directory:
 
-  ld  (root_directory_to_check+1),a;say it¿s ROOT or not
+  ld  (root_directory_to_check+1),a ;say it is ROOT or not
 
   ld  a,(DRIVE_to_DIR)
   add a,40h ;A, B,C...
@@ -1264,7 +1294,7 @@ no_in_ROOT_directory:
 ;-------------------------------
 Done:
 ;IN:  de,output text
-  ei        ; Enable interrupts. Just in case they¿ve ended up disabled.
+  ei        ; Enable interrupts. Just in case they have ended up disabled.
 
   ld  c,9
   call  BDOS      ; Print the error message.
@@ -1272,9 +1302,12 @@ Done:
 ;----------------------------------------------
 DEC_lines_printed:
 
-    ld  a,(no_wait_key)
+    ld  a,(no_wait_key)   ; redirected output: never pause
     or  a
     ret nz
+    ld  a,(pause_requested)   ; pause only when /P is given
+    or  a
+    ret z
 
 
     ld  a,(lines_left)
@@ -1293,7 +1326,7 @@ DEC_lines_printed:
     ld  hl,(LOCATE)
     push  hl
 
-    ld  c,8;wait for a key press
+    ld  c,8 ;wait for a key press
     call  BDOS
 
     pop hl
@@ -1316,8 +1349,6 @@ more_BS:  ld  e,07Fh  ;BS!! Delete backwards!!
 
 
     ret
-
-
 
 
 lines_screen:   equ 0F3B1h
@@ -1356,7 +1387,7 @@ CHKDOS2:
   jp  c,CD2END
 
   ;DOS2 or NEXTOR
-  ;Check if it¿s Nextor!!
+  ;Check if it is Nextor
   ld  c,06Fh;DOS version
   ld  B,05Ah
   ld  HL,1234h
@@ -1650,11 +1681,7 @@ no_INC_3_byte_PHY:
   ret
 
 
-
-
-
 read_sector_no_NEXTOR:
-
 
   ld  c,01Ah ;set buffer disk transfer
   ld  de,buffer_directory+200h
@@ -1795,12 +1822,9 @@ not_match_filename:
   ld  bc,20h
   add hl,bc
 
-
-
   ld  a,(pending_entries_search)
   dec a
   jp  nz,directory_entry_search_loop
-
 
   ld  a,end_segment
   ret
@@ -1820,9 +1844,6 @@ read_FAT_cluster:
 ;hl:next cluster
 ;carry set= end of file
 
-
-
-
   push  hl
   ld  c,1Ah
   ld  de,buffer_disk
@@ -1841,7 +1862,7 @@ read_FAT_cluster:
   jp  z,read_FAT_cluster_F12
 
   cp  0FFh
-  ld  de,t_sistema_invalido
+  ld  de,t_invalid_system
   jp  z,Done
 
   ;FAT16
@@ -1977,7 +1998,6 @@ read_FAT_cluster_F12:
   ld  c,073h
   call  BDOS  ;distinto sector?-> lee
 
-
   ld  a,1
   ld  (FAT12_read),a
 
@@ -2094,8 +2114,6 @@ loop_print_1_entry_LFN:
 end_unicode_part:
   pop hl
 
-
-
   ;
   bit 6,(hl)
   ld  bc,-20h ;substract 20
@@ -2123,8 +2141,6 @@ copy_Unicode_String:
   dec hl
   or  a
   jp  z,RETURN_SET
-
-
 
 no_end_unicode:
   inc hl
@@ -2268,19 +2284,17 @@ multiply_cluster:
   rr  b
   jr  nc,multiply_cluster
 
-  ;añade el valor del primer sector de datos FISICO
+  ;add the value of the first PHYSICAL data sector
   ld  de,(first_sector_DATA_PHY)
   add hl,de
   jr  nc,no_inc_5byte_sector
-  inc a ;tercer byte
+  inc a ;third byte
 no_inc_5byte_sector:
   ld  b,a
   ld  a,(first_sector_DATA_PHY+2)
   ld  c,a
   ld  a,b
   add c
-
-
 
   ld  de,(first_sector_drive_PHY)
 
@@ -2418,6 +2432,8 @@ sub_32_loop:    ld      a,(de)
 DOS_VERSION:
   db  0
 no_wait_key:  db  0
+pause_requested:  db  0
+dirs_only:  db  0
 LFN_exists
   db  0
 WHOLE_PATH_STRING:  ds  64
@@ -2515,8 +2531,6 @@ Drive_parameters: ds  32
 ;255: Other
 
 buffer_directory: equ 08000h;ds 1024,020h ;2 sectors
-
-
 
 buffer_disk:  equ buffer_directory+1024;ds  512
 
