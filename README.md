@@ -1,7 +1,10 @@
 # msx-tools
+Collection of MSX tools
 
 ## di
 Fork of directory listing tool https://github.com/bladeba/MSX/blob/master/SRC/DI.v.011.asm by Victor Martinez.
+
+Nextor is required
 
 Related files
 * `di.asm` : source code
@@ -19,6 +22,10 @@ Changes:
 ## deltree
 For recursively deleting files and directories.
 Inspired by the old MS-DOS "delete tree" tool, asks for confirmation without `/Y`
+
+⚠️ Of course be careful, as it is a very powerful tool. It has some guardrails like confirmation by default and you can't delete the root dir.
+
+MSX-DOS2/Nextor is required
 
 Related files
 * `deltree.asm` : source code
