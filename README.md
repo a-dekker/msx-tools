@@ -18,4 +18,8 @@ Changes:
 
 ## deltree
 For recursively deleting files and directories.
-Inspired by old MS-DOS delete tree tool, asks for confirmation without `/Y`
+Inspired by the old MS-DOS "delete tree" tool, asks for confirmation without `/Y`
+
+Related files
+* `deltree.asm` : source code
+* `deltree.com` : resulting binary created by SjASMPlus
