@@ -30,3 +30,14 @@ MSX-DOS2/Nextor is required
 Related files
 * `deltree.asm` : source code
 * `deltree.com` : resulting binary created by SjASMPlus
+ 
+#### mv
+A more Unix like 'move' command.
+- When in same directory uses _RENAME.
+- When on same drive, other directory uses _MOVE. If the name changes too, it renames first and moves second, and puts the old name back if the move fails.
+- Move to other drive means copy the file, then delete the source. A failed copy removes the partial destination. Date, time and the read-only/hidden/system attributes are kept.
+- Errors are reported per item and the run carries on. The exit code is 1 if anything failed.
+
+Related files
+* `mv.asm` : source code
+* `mv.com` : resulting binary created by SjASMPlus
