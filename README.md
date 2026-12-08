@@ -31,7 +31,7 @@ Related files
 * `deltree.asm` : source code
 * `deltree.com` : resulting binary created by SjASMPlus
  
-#### mv
+## mv
 A more Unix like 'move' command.
 - When in same directory uses _RENAME.
 - When on same drive, other directory uses _MOVE. If the name changes too, it renames first and moves second, and puts the old name back if the move fails.
